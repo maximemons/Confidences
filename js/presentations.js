@@ -55,6 +55,18 @@ export function emptySlide() {
       borderWidth: 0,
       borderColor: "#ffffff"
     },
+    // Une page affiche une image OU une vidéo (lien YouTube, Vimeo ou fichier direct).
+    mediaType: "image",
+    video: {
+      kind: "",
+      provider: "",
+      id: "",
+      hash: "",
+      url: "",
+      autoplay: true,
+      muted: true,
+      loop: false
+    },
     transition: { type: "fade", speed: "normal" }
   };
 }
