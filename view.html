@@ -50,6 +50,15 @@
       <div class="reader__progress" id="reader-progress"></div>
       <div class="reader__tap-zone reader__tap-zone--left" id="tap-prev"></div>
       <div class="reader__tap-zone reader__tap-zone--right" id="tap-next"></div>
+      <div class="reader__media" id="reader-media" hidden>
+        <button type="button" class="reader__media-big" id="media-big" aria-label="Lire la vidéo">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(10,10,14,.6)"/><path d="M26 20l20 12-20 12z" fill="#fff"/></svg>
+        </button>
+        <div class="reader__media-bar">
+          <button type="button" class="reader__media-btn" id="media-toggle" aria-label="Lecture / pause"></button>
+          <button type="button" class="reader__media-btn" id="media-sound" aria-label="Son"></button>
+        </div>
+      </div>
       <div class="reader__hint" id="reader-hint">Touchez l'écran pour naviguer</div>
       <div class="reader__rotate" id="reader-rotate" role="status" hidden>
         <svg class="reader__rotate-icon" viewBox="0 0 64 64" aria-hidden="true">
