@@ -22,6 +22,14 @@ import {
 } from "./presentations.js";
 import { compressImageToDataUrl } from "./image-utils.js";
 import {
+  parseVideoUrl,
+  probeVideoFile,
+  normalizeVideo,
+  clearVideo,
+  activeVideo,
+  videoLabel
+} from "./video.js";
+import {
   prefersNativeCamera,
   hasLiveCamera,
   captureFromCamera,
@@ -125,6 +133,16 @@ const fieldImagePreview = document.getElementById("field-image-preview");
 const fieldImageFit = document.getElementById("field-image-fit");
 const fieldImagePosition = document.getElementById("field-image-position");
 const btnRemoveImage = document.getElementById("btn-remove-image");
+const fieldMediaType = document.getElementById("field-media-type");
+const mediaImageWrap = document.getElementById("media-image-wrap");
+const mediaVideoWrap = document.getElementById("media-video-wrap");
+const fieldVideoUrl = document.getElementById("field-video-url");
+const btnVideoApply = document.getElementById("btn-video-apply");
+const btnRemoveVideo = document.getElementById("btn-remove-video");
+const fieldVideoStatus = document.getElementById("field-video-status");
+const fieldVideoAutoplay = document.getElementById("field-video-autoplay");
+const fieldVideoSound = document.getElementById("field-video-sound");
+const fieldVideoLoop = document.getElementById("field-video-loop");
 const fieldBgImageCamera = document.getElementById("field-bg-image-camera");
 const fieldImageCamera = document.getElementById("field-image-camera");
 const fieldImagePosX = document.getElementById("field-image-pos-x");
@@ -1156,6 +1174,7 @@ function renderPreviewAndForm() {
   fieldImagePreview.src = slide.image.url || "";
   fieldImagePreview.style.visibility = slide.image.url ? "visible" : "hidden";
   btnRemoveImage.hidden = !slide.image.url;
+  renderMediaForm(slide);
 }
 
 /** Affiche les réglages du fond de texte qui correspondent au mode choisi. */
@@ -1856,6 +1875,127 @@ btnRemoveImage.addEventListener("click", () => {
   flushSave(true);
   renderAll();
 });
+
+/* ---------------- Vidéo (lien YouTube / Vimeo ou fichier direct) ---------------- */
+
+function setVideoStatus(text, isError = false) {
+  fieldVideoStatus.textContent = text || "";
+  fieldVideoStatus.classList.toggle("is-error", isError);
+}
+
+/** Affiche le choix image / vidéo et les réglages de la vidéo de la page. */
+function renderMediaForm(slide) {
+  const isVideo = slide.mediaType === "video";
+  setSegmentedActive(fieldMediaType, isVideo ? "video" : "image");
+  mediaImageWrap.hidden = isVideo;
+  mediaVideoWrap.hidden = !isVideo;
+  const v = normalizeVideo(slide);
+  const active = activeVideo(slide);
+  if (document.activeElement !== fieldVideoUrl) fieldVideoUrl.value = v.url || "";
+  btnVideoApply.textContent = active ? "Modifier" : "Ajouter";
+  btnVideoApply.disabled = false;
+  fieldVideoUrl.disabled = false;
+  btnRemoveVideo.hidden = !active;
+  setVideoStatus(active ? `✓ ${videoLabel(active)}` : "");
+  fieldVideoAutoplay.checked = v.autoplay;
+  fieldVideoSound.checked = !v.muted;
+  fieldVideoLoop.checked = v.loop;
+}
+
+wireSegmented(fieldMediaType, async (value) => {
+  const slide = currentSlide();
+  const current = slide.mediaType === "video" ? "video" : "image";
+  if (value === current) return;
+  if (value === "video" && slide.image.url) {
+    const ok = await confirmModal({
+      title: "Remplacer l'image par une vidéo ?",
+      message: "Une page affiche une image ou une vidéo, pas les deux. L'image de cette page sera retirée.",
+      confirmLabel: "Passer à la vidéo",
+      danger: true
+    });
+    if (!ok) {
+      renderMediaForm(slide);
+      return;
+    }
+    slide.image.url = "";
+  } else if (value === "image" && activeVideo(slide)) {
+    const ok = await confirmModal({
+      title: "Remplacer la vidéo par une image ?",
+      message: "Une page affiche une image ou une vidéo, pas les deux. La vidéo de cette page sera retirée.",
+      confirmLabel: "Passer à l'image",
+      danger: true
+    });
+    if (!ok) {
+      renderMediaForm(slide);
+      return;
+    }
+    clearVideo(slide);
+  }
+  slide.mediaType = value;
+  flushSave(true);
+  renderAll();
+});
+
+async function applyVideoUrl() {
+  const slide = currentSlide();
+  const slideId = slide.id;
+  const raw = fieldVideoUrl.value.trim();
+  if (!raw) {
+    setVideoStatus("Collez le lien d'une vidéo.", true);
+    return;
+  }
+  const parsed = parseVideoUrl(raw);
+  if (parsed.error) {
+    setVideoStatus(parsed.error, true);
+    return;
+  }
+  btnVideoApply.disabled = true;
+  fieldVideoUrl.disabled = true;
+  try {
+    if (parsed.kind === "file") {
+      setVideoStatus("Vérification de la vidéo…");
+      await probeVideoFile(parsed.url);
+    }
+  } catch (err) {
+    btnVideoApply.disabled = false;
+    fieldVideoUrl.disabled = false;
+    setVideoStatus(err.message, true);
+    return;
+  }
+  // La page affichée a pu changer pendant la vérification.
+  const target = state.current?.slides.find((s) => s.id === slideId);
+  if (!target) return;
+  Object.assign(normalizeVideo(target), parsed);
+  target.mediaType = "video";
+  flushSave(true);
+  renderAll();
+  toast("Vidéo ajoutée");
+}
+
+btnVideoApply.addEventListener("click", applyVideoUrl);
+fieldVideoUrl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    applyVideoUrl();
+  }
+});
+
+btnRemoveVideo.addEventListener("click", () => {
+  clearVideo(currentSlide());
+  flushSave(true);
+  renderAll();
+});
+
+[
+  [fieldVideoAutoplay, "autoplay", (checked) => checked],
+  [fieldVideoSound, "muted", (checked) => !checked],
+  [fieldVideoLoop, "loop", (checked) => checked]
+].forEach(([input, key, toValue]) =>
+  input.addEventListener("change", () => {
+    normalizeVideo(currentSlide())[key] = toValue(input.checked);
+    flushSave(true);
+  })
+);
 
 wireSegmented(fieldImageFit, (value) => {
   currentSlide().image.fit = value;
