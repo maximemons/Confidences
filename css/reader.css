@@ -515,3 +515,91 @@ body {
   color: #ff8a80 !important;
   font-size: 0.9rem;
 }
+
+/* --- Vidéo : boutons de lecture --- */
+.reader__media {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.reader__media-big,
+.reader__media-btn {
+  pointer-events: auto;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.reader__media-big[hidden] {
+  display: none;
+}
+
+.reader__media-big {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 72px;
+  height: 72px;
+  transform: translate(-50%, -50%);
+  background: none;
+}
+
+.reader__media-big svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.reader__media-bar {
+  position: absolute;
+  right: 12px;
+  bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 52px);
+  display: flex;
+  gap: 8px;
+}
+
+.reader__media-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 10, 14, 0.62);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.reader__media-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.reader__media-btn:focus-visible,
+.reader__media-big:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Son demandé mais bloqué par le navigateur : le bouton pulse jusqu'au premier toucher. */
+.reader__media-btn.is-attention {
+  background: #fff;
+  color: #14141c;
+  animation: media-attention 1.4s ease-in-out infinite;
+}
+
+@keyframes media-attention {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader__media-btn.is-attention {
+    animation: none;
+  }
+}
