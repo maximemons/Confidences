@@ -297,18 +297,55 @@
           </div>
 
           <div class="form-card">
-            <h3>Image à afficher</h3>
+            <h3>Image ou vidéo</h3>
             <div class="field">
-              <div class="image-upload">
-                <img id="field-image-preview" class="image-upload__preview" alt="" />
-                <div class="image-source" data-slot="image" role="group" aria-label="Source de l'image">
-                  <button type="button" class="btn btn--sm" data-source="file">📁 Fichier</button>
-                  <button type="button" class="btn btn--sm" data-source="camera">📷 Caméra</button>
-                  <button type="button" class="btn btn--sm" data-source="link">🔗 Lien</button>
+              <div class="segmented" id="field-media-type">
+                <button type="button" data-value="image">Image</button>
+                <button type="button" data-value="video">Vidéo</button>
+              </div>
+              <p class="field-hint">Une page affiche une image ou une vidéo, pas les deux.</p>
+            </div>
+            <div id="media-image-wrap">
+              <div class="field">
+                <div class="image-upload">
+                  <img id="field-image-preview" class="image-upload__preview" alt="" />
+                  <div class="image-source" data-slot="image" role="group" aria-label="Source de l'image">
+                    <button type="button" class="btn btn--sm" data-source="file">📁 Fichier</button>
+                    <button type="button" class="btn btn--sm" data-source="camera">📷 Caméra</button>
+                    <button type="button" class="btn btn--sm" data-source="link">🔗 Lien</button>
+                  </div>
+                  <input id="field-image" type="file" accept="image/*" hidden />
+                  <input id="field-image-camera" type="file" accept="image/*" capture="environment" hidden />
+                  <button id="btn-remove-image" class="btn btn--ghost btn--sm" type="button" hidden>Retirer</button>
                 </div>
-                <input id="field-image" type="file" accept="image/*" hidden />
-                <input id="field-image-camera" type="file" accept="image/*" capture="environment" hidden />
-                <button id="btn-remove-image" class="btn btn--ghost btn--sm" type="button" hidden>Retirer</button>
+              </div>
+            </div>
+            <div id="media-video-wrap" hidden>
+              <div class="field">
+                <label for="field-video-url">Lien de la vidéo</label>
+                <div class="video-row">
+                  <input id="field-video-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://youtu.be/… ou lien direct .mp4" />
+                  <button id="btn-video-apply" class="btn btn--primary btn--sm" type="button">Ajouter</button>
+                </div>
+                <p class="field-hint video-status" id="field-video-status" role="status"></p>
+                <button id="btn-remove-video" class="btn btn--ghost btn--sm" type="button" hidden>Retirer la vidéo</button>
+                <p class="field-hint">Un lien <strong>YouTube</strong> ou <strong>Vimeo</strong>, ou le lien direct d'un <strong>fichier vidéo</strong> (MP4 conseillé, WebM…) en https. La vidéo n'est pas copiée dans la confidence : elle doit rester accessible à ce lien. Le fichier doit pouvoir être lu sans connexion.</p>
+              </div>
+              <div class="field">
+                <label>Lecture</label>
+                <label class="check-field" for="field-video-autoplay">
+                  <input id="field-video-autoplay" type="checkbox" />
+                  Lecture automatique
+                </label>
+                <label class="check-field" for="field-video-sound">
+                  <input id="field-video-sound" type="checkbox" />
+                  Son activé au départ
+                </label>
+                <label class="check-field" for="field-video-loop">
+                  <input id="field-video-loop" type="checkbox" />
+                  Lecture en boucle
+                </label>
+                <p class="field-hint">Sans « Son activé », la vidéo démarre muette. Avec le son, la plupart des navigateurs refusent la lecture automatique tant que le lecteur n'a pas touché l'écran : la vidéo démarre alors sans le son, et un bouton permet de l'activer. Pour voir le résultat réel, utilisez « ▶ Aperçu ».</p>
               </div>
             </div>
             <div class="field">
