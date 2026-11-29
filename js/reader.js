@@ -9,6 +9,7 @@ import {
 } from "./presentations.js";
 import {
   renderSlide,
+  stopSlideMedia,
   timestampToISO,
   deckOrientation,
   normalizeTransition,
@@ -20,6 +21,10 @@ import { watchAuth } from "./auth.js";
 
 const elLoading = document.getElementById("reader-loading");
 const elError = document.getElementById("reader-error");
+const elMedia = document.getElementById("reader-media");
+const elMediaBig = document.getElementById("media-big");
+const elMediaToggle = document.getElementById("media-toggle");
+const elMediaSound = document.getElementById("media-sound");
 const elLock = document.getElementById("reader-lock");
 const elLockForm = document.getElementById("reader-lock-form");
 const elLockInput = document.getElementById("reader-lock-input");
@@ -325,8 +330,57 @@ function renderFeedbackPage(target) {
 }
 
 function slideOptionsFor(i) {
-  return showTitle && i === 0 ? { title, date: writtenAt } : {};
+  // `live` : le lecteur charge le vrai lecteur vidéo (l'éditeur n'affiche qu'une image fixe).
+  return showTitle && i === 0 ? { title, date: writtenAt, live: true } : { live: true };
 }
+
+/* ---- Vidéo : boutons de lecture ----
+   Les zones de tap couvrent la page pour changer de page : la vidéo ne reçoit
+   donc aucun toucher, et ses boutons (lecture / pause, son) sont à part. */
+
+const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>';
+const ICON_SOUND_ON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+const ICON_SOUND_OFF =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+
+let mediaCtl = null;
+let mediaUnsub = null;
+
+function paintMedia() {
+  const ctl = mediaCtl;
+  if (!ctl) return;
+  const playing = ctl.state === "playing";
+  // Grand bouton ▶ tant que la vidéo n'a pas été lancée (ou une fois terminée).
+  elMediaBig.hidden = !(ctl.state === "idle" || ctl.state === "ended");
+  elMediaToggle.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+  elMediaToggle.setAttribute("aria-label", playing ? "Mettre en pause" : "Lire la vidéo");
+  elMediaSound.innerHTML = ctl.muted ? ICON_SOUND_OFF : ICON_SOUND_ON;
+  elMediaSound.setAttribute("aria-label", ctl.muted ? "Activer le son" : "Couper le son");
+  // Son voulu par l'auteur mais refusé par le navigateur : on attire l'œil sur le bouton.
+  elMediaSound.classList.toggle("is-attention", ctl.soundBlocked && ctl.muted);
+}
+
+/** Relie les boutons à la vidéo du calque affiché (ou les cache s'il n'y en a pas). */
+function bindMedia(layer, { start }) {
+  mediaUnsub?.();
+  mediaUnsub = null;
+  mediaCtl = layer.__video || null;
+  elMedia.hidden = !mediaCtl;
+  if (!mediaCtl) return;
+  mediaUnsub = mediaCtl.subscribe(paintMedia);
+  paintMedia();
+  if (start) mediaCtl.start();
+}
+
+elMediaBig.addEventListener("click", () => mediaCtl?.play());
+elMediaToggle.addEventListener("click", () => {
+  if (!mediaCtl) return;
+  if (mediaCtl.state === "playing") mediaCtl.pause();
+  else mediaCtl.play();
+});
+elMediaSound.addEventListener("click", () => mediaCtl?.setMuted(!mediaCtl.muted));
 
 /**
  * Affiche la page `i`. La transition jouée est celle de la page d'arrivée en
@@ -350,8 +404,12 @@ function showSlide(i, { animate = true } = {}) {
     else renderSlide(target, slide, slideOptionsFor(index));
   };
 
+  // Tant que le lecteur est masqué (premier affichage), la lecture démarre à son apparition.
+  const startMedia = !elReader.hidden;
+
   if (!animate || from === i) {
     draw(currentLayer);
+    bindMedia(currentLayer, { start: startMedia });
     return;
   }
 
@@ -361,7 +419,10 @@ function showSlide(i, { animate = true } = {}) {
   elFrame.insertBefore(layer, elProgress);
 
   const previous = currentLayer;
+  // La vidéo quittée s'arrête tout de suite (pas de son pendant la transition).
+  previous.__video?.pause();
   currentLayer = layer;
+  bindMedia(layer, { start: startMedia });
   const direction = i > from ? 1 : -1;
   // La page d'avis arrive (et repart) en fondu.
   const transition =
@@ -375,7 +436,10 @@ function showSlide(i, { animate = true } = {}) {
     type: transition.type,
     speed: transition.speed,
     direction
-  }).then(() => previous.remove());
+  }).then(() => {
+    stopSlideMedia(previous);
+    previous.remove();
+  });
 }
 
 function bounce(direction) {
@@ -643,6 +707,7 @@ async function init() {
 
   elLoading.hidden = true;
   elReader.hidden = false;
+  currentLayer.__video?.start();
 
   hintTimer = setTimeout(dismissHint, 3000);
   setupRotateHint();
