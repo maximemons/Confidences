@@ -1,4 +1,5 @@
 import { markdownToHtml } from "./markdown.js";
+import { activeVideo, renderVideoMedia } from "./video.js";
 
 export const FONT_OPTIONS = [
   { value: "Inter", label: "Inter — moderne" },
@@ -157,7 +158,10 @@ function luminance([r, g, b]) {
 
 /** La page affiche-t-elle une photo (en fond ou en image) derrière le texte ? */
 function hasPhoto(slide) {
-  return (slide.background?.type === "image" && !!slide.background.imageUrl) || !!slide.image?.url;
+  return (
+    (slide.background?.type === "image" && !!slide.background.imageUrl) ||
+    (slide.mediaType === "video" ? !!activeVideo(slide) : !!slide.image?.url)
+  );
 }
 
 /**
@@ -183,11 +187,13 @@ export function textBoxColor(slide) {
 /**
  * @param {HTMLElement} container
  * @param {object} slide
- * @param {{ title?: string, date?: string }} [options] - when `title` is set,
+ * @param {{ title?: string, date?: string, live?: boolean }} [options] - when `title` is set,
  *   it is shown above the slide text in a larger size, followed by `date`
- *   ("YYYY-MM-DD") if given. Used for the first slide.
+ *   ("YYYY-MM-DD") if given. Used for the first slide. `live` (lecteur seulement)
+ *   charge le vrai lecteur vidéo ; sans lui, une vidéo n'est qu'une image fixe.
  */
 export function renderSlide(container, slide, options = {}) {
+  stopSlideMedia(container);
   container.innerHTML = "";
   container.classList.remove("slide--portrait", "slide--paysage");
   container.classList.add(slide.orientation === "paysage" ? "slide--paysage" : "slide--portrait");
@@ -202,7 +208,18 @@ export function renderSlide(container, slide, options = {}) {
   }
   container.appendChild(bg);
 
-  if (slide.image?.url) {
+  const video = activeVideo(slide);
+  if (slide.mediaType === "video") {
+    // Une page affiche une image ou une vidéo, jamais les deux.
+    if (video) {
+      const im = normalizeImage(slide);
+      const wrap = document.createElement("div");
+      wrap.className = "slide__image-wrap";
+      container.appendChild(wrap);
+      const controller = renderVideoMedia(wrap, video, im, options.live === true);
+      if (controller) container.__video = controller;
+    }
+  } else if (slide.image?.url) {
     const im = normalizeImage(slide);
     const wrap = document.createElement("div");
     wrap.className = "slide__image-wrap";
@@ -275,5 +292,13 @@ export function renderSlide(container, slide, options = {}) {
 
     textWrap.appendChild(textBox);
     container.appendChild(textWrap);
+  }
+}
+
+/** Arrête la vidéo en cours dans ce calque (lecture, son et chargement). */
+export function stopSlideMedia(container) {
+  if (container?.__video) {
+    container.__video.destroy();
+    container.__video = null;
   }
 }
