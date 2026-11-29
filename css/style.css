@@ -1911,3 +1911,82 @@ html.is-dragging-card * {
 .pres-card__lock {
   font-size: 0.85em;
 }
+
+/* --- Vidéo d'une page --- */
+.slide__media {
+  position: absolute;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: #000;
+}
+
+.slide__media > video,
+.slide__media > img {
+  display: block;
+  max-width: none;
+}
+
+.slide__media--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a1a24;
+}
+
+.slide__media-label {
+  color: rgba(255, 255, 255, 0.6);
+  font: 600 3.2cqmin / 1 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+/* Pastille ▶ : indique une vidéo dans l'éditeur et les miniatures. */
+.slide__video-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(22%, 18cqmin);
+  min-width: 14px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.slide__video-badge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.slide__media-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(0, 0, 0, 0.7);
+  font: 500 3cqmin / 1.3 system-ui, sans-serif;
+}
+
+/* Éditeur : champ du lien de la vidéo. */
+.video-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.video-row input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.video-status {
+  min-height: 1.3em;
+}
+
+.video-status.is-error {
+  color: #d64545;
+}
